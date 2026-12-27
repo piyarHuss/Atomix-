@@ -6,7 +6,7 @@
    index.html me ads.js ke BAAD aur boot() se PEHLE:
      <script src="refer.js"></script>
 
-   Telegram link:  https://t.me/Lwinup_bot/winup?startapp=ref_<code>
+   Invite link:  https://t.me/Lwinup_bot?start=<telegram user id>
    BOT TOKEN is file me KABHI nahi daalna (client code public hota hai).
 
    SUPPORT: Community "Support" aur Profile "Help & Support" poora Support page kholte hain
@@ -59,7 +59,6 @@
      ref_rf_bg.png, ref_ic_mail.png, ref_ic_hourglass.png, ref_rf_kids.png,
      ref_rf_add.png, ref_rf_mega.png, ref_ic_link.png, ref_s_fb.png
    ===================================================================== */
-const BOT_APP = 'https://t.me/Lwinup_bot/winup';
 /* Support Telegram account: @WinUpHelp */
 const SUPPORT_URL = 'https://t.me/WinUpHelp';
 const REF_DEF = {
