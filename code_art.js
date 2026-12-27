@@ -148,10 +148,6 @@ const face=(bg,skin,hair,shirt,girl)=>svg('0 0 100 100',`<rect width="100" heigh
 BIG.avatar=BIG.av1;
 big('game_ludo',160,100,scene(`<g transform="translate(40 10)"><rect width="80" height="80" rx="9" fill="#fff"/>${quad.map((c,i)=>`<rect x="${5+(i%2)*40}" y="${5+(i>1)*40}" width="30" height="30" rx="6" fill="${c}"/>`).join('')}</g>${die(108,52,.7,15)}`));
 big('game_carrom',160,100,scene(`<rect x="42" y="12" width="76" height="76" rx="8" fill="#f3c989" stroke="#8a3d00" stroke-width="6"/><g fill="#2a1206"><circle cx="52" cy="22" r="6"/><circle cx="108" cy="22" r="6"/><circle cx="52" cy="78" r="6"/><circle cx="108" cy="78" r="6"/></g><circle cx="80" cy="50" r="15" fill="none" stroke="#8a3d00" stroke-width="2"/><g stroke="#2a1206"><circle cx="80" cy="50" r="5" fill="#e3242b"/><circle cx="80" cy="39" r="5" fill="#fff"/><circle cx="70" cy="56" r="5" fill="#222"/><circle cx="90" cy="56" r="5" fill="#fff"/></g>`));
-big('game_teenpatti',160,100,scene(card(34,-18,'♠','#1b1b2b')+card(58,0,'♥','#d81420')+card(82,18,'♣','#1b1b2b')));
-big('game_snakes',160,100,scene(`<g stroke="#ffd34c" stroke-width="5" stroke-linecap="round"><path d="M38 88 66 12M62 88 90 12M45 70H69M52 50H76M59 30H83"/></g><path d="M126 18C92 22 138 50 106 56S116 88 92 88" fill="none" stroke="#3fd23a" stroke-width="11" stroke-linecap="round"/><circle cx="126" cy="18" r="9" fill="#3fd23a"/><circle cx="129" cy="15" r="2.5" fill="#111"/>`));
-big('game_chess',160,100,scene(`<g fill="#fff" stroke="#2f0b70" stroke-width="3" stroke-linejoin="round"><path d="M55 78 45 34 66 50 80 20 94 50 115 34 105 78Z"/><rect x="50" y="76" width="60" height="12" rx="5"/></g>`));
-big('game_solitaire',160,100,scene(card(40,-10,'A♠','#1b1b2b')+card(76,10,'K♥','#d81420')));
 ART.stat_lost=`<path d="M32 57C-6 34 4 8 20 8Q28 8 32 17Q36 8 44 8C60 8 70 34 32 57Z" fill="#ff5a6a" stroke="#8f1424" stroke-width="3"/><path d="M33 17 24 31 38 36 29 50" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`;
 
 const cache={}, enc=s=>'data:image/svg+xml,'+encodeURIComponent(s);
