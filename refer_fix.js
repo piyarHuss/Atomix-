@@ -1,112 +1,33 @@
 /* =====================================================================
-   refer_fix.js  v3  —  Ludo Masters  (refer.js ka PATCH)
+   refer_fix.js  —  Ludo Masters  (refer.js ka PATCH)
 
    index.html me:
      <script src="refer.js"></script>
      <script src="refer_fix.js"></script>     <-- refer.js ke BAAD
-   (type="module" mat lagana, warna globals reassign nahi honge)
 
-   v4 LINK FORMAT:
-        https://t.me/Lwinup_bot?start=<Telegram ID>
-      (koi /app-name nahi, koi startapp nahi)
-      Share text: "Join me on Ludo Masters and win real cash rewards! ..."
-
-   ?start= link pehle BOT chat kholta hai. Bot ko /start <ID> pe ek web_app button
-   bhejna hoga jiska URL  <APP_URL>?ref=<ID>  ho (bot ka code reply me diya hai).
-   Mini App ?ref= padh leta hai (startParam), aur referral capture hota hai.
-
-   Baaki: 5 games reward, gp progress sync, My Rewards/Referrals progress bar,
-   Telegram SVG icon, Refer Rules page. Debug: console me "REF:" lines.
-
-   BOT TOKEN is file me KABHI nahi daalna (client code public hota hai).
+   Kya badla:
+   1. Reward: friend 5 games complete kare tab referrer ko Rs5 (config se badal sakte ho)
+   2. Friend ka game-progress (gp) referrer ki list me sync hota hai
+   3. My Referrals / My Rewards me progress bar (2/5 games) + Claim sirf ready par
+   4. Telegram icon ki jagah inline SVG (purana asset toggle jaisa dikh raha tha)
+   5. Referral link config se (config/refer/botApp) set ho sakta hai
+   6. Refer Rules page professional + animation (typewriter + staggered cards)
    ===================================================================== */
 (() => {
   /* ---------- defaults ---------- */
-  const DEF = { rewardGems: 0, rewardCash: 5, minGames: 5 };
-  const OLD = Object.assign({}, REF_DEF);
-  Object.assign(REF_DEF, DEF);
-  /* REFC me sirf wahi keys badlo jo missing hain ya purane default par hain (admin ki value safe) */
-  for (const k in DEF) { if (REFC[k] == null || REFC[k] === OLD[k]) REFC[k] = DEF[k]; }
+  const D = { rewardGems: 0, rewardCash: 5, minGames: 5, botApp: '' };
+  Object.assign(REF_DEF, D);
+  Object.assign(REFC, D);
 
   const minG = () => Math.max(1, Math.floor(rn(REFC.minGames)) || 5);
   const gpOf = r => Math.max(0, rn(r && r.gp));
   const isRdy = r => !!r && !r.claimed && gpOf(r) >= minG();
   window.refIsRdy = isRdy;
-  const dbg = (...a) => { try { console.log('REF:', ...a); } catch (e) { } };
-  dbg('refer_fix v4 loaded (link format: t.me/Lwinup_bot?start=<TelegramID>)');
 
   /* ---------- link ---------- */
-  /* referral code = user ka Telegram ID (Telegram na mile to UID code) */
-  const myCode = () => {
-    const tg = rtg(), u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-    return u && u.id ? String(u.id) : refCode();
-  };
-  const LINK_BASE = 'https://t.me/Lwinup_bot';
-  /* https://t.me/Lwinup_bot?start=8075561163 */
-  const myLink = () => LINK_BASE + (UID ? '?start=' + myCode() : '');
-
-  /* refCodes/<telegramId> = uid  (referrer ka code UID se map hota hai) */
-  let CODE_OK = 0;
-  setInterval(() => {
-    if (CODE_OK || !UID) return;
-    const c = myCode(); if (!c || c === refCode()) return;
-    fdb.ref('refCodes/' + c).transaction(x => (x && x !== UID) ? undefined : UID)
-      .then(res => {
-        if (res.committed) { CODE_OK = 1; dbg('refCodes/' + c + ' saved'); }
-        else dbg('refCodes/' + c + ' kisi aur UID ka hai, save nahi hua');
-      })
-      .catch(e => console.error('REF: refCodes write failed (Firebase rules check karo)', e));
-  }, 4000);
-
-  /* start_param kai jagah se: initDataUnsafe, URL hash, URL query */
-  const startParam = tg => {
-    let sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '';
-    if (!sp) { try { sp = new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('tgWebAppStartParam') || ''; } catch (e) { } }
-    if (!sp) { try { sp = new URLSearchParams(location.search).get('tgWebAppStartParam') || ''; } catch (e) { } }
-    /* ?start=<ID> link ke baad bot jo web_app button bhejta hai: <APP_URL>?ref=<ID> */
-    if (!sp) { try { sp = new URLSearchParams(location.search).get('ref') || ''; } catch (e) { } }
-    if (!sp) { try { sp = new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('ref') || ''; } catch (e) { } }
-    if (!sp) { try { sp = sessionStorage.getItem('ref_code') || ''; } catch (e) { } }
-    else { try { sessionStorage.setItem('ref_code', sp); } catch (e) { } }
-    return String(sp || '');
-  };
-
-  /* referral capture: ?ref=<TelegramID> (bot ke web_app button se) ya start_param */
-  refCapture = async function (v) {
-    if (REFC.enabled === false) return dbg('capture: feature disabled');
-    let tg = null;
-    for (let i = 0; i < 20; i++) { tg = rtg(); if (tg) break; await rsleep(150); }
-    if (!tg || !tg.initDataUnsafe) return dbg('capture: Telegram WebApp nahi mila');
-    const sp = startParam(tg), tu = tg.initDataUnsafe.user;
-    dbg('start_param =', JSON.stringify(sp), '| tg user =', tu && tu.id);
-    if (!/^(ref_)?[A-Za-z0-9_-]{4,40}$/.test(sp) || !tu || !tu.id) return dbg('capture: ref link se nahi khula (start_param khali)');
-    const code = sp.replace(/^ref_/, '');
-    if (!code || code === refCode() || code === String(tu.id)) return dbg('capture: self/empty code');
-    if (v && v.ref && v.ref.by) return dbg('capture: pehle se kisi ke referral se aaya');
-    if (v && v.createdAt && Date.now() - v.createdAt > 2 * 864e5) return dbg('capture: user purana hai (>2 din)');
-    if (ST.played > 0) return dbg('capture: user pehle game khel chuka');
-    let rUid = null;
-    try { rUid = (await fdb.ref('refCodes/' + code).once('value')).val(); }
-    catch (e) { return console.error('REF: refCodes read failed (rules check karo)', e); }
-    dbg('referrer uid =', rUid);
-    if (!rUid) return dbg('capture: refCodes/' + code + ' nahi mila (referrer ne app nahi khola ya rules read block kar rahe)');
-    if (rUid === UID) return dbg('capture: self referral');
-    let tx;
-    try { tx = await fdb.ref('refTg/' + tu.id).transaction(x => x ? undefined : { by: rUid, u: UID, ts: Date.now() }); }
-    catch (e) { return console.error('REF: refTg write failed (rules check karo)', e); }
-    if (!tx.committed) return dbg('capture: ye Telegram account pehle use ho chuka (refTg/' + tu.id + ')');
-    try {
-      await fdb.ref('refs/' + rUid + '/' + UID).set({ ts: Date.now(), n: String(tu.first_name || 'Friend').slice(0, 16), a: 'av' + myAv });
-    } catch (e) {
-      console.error('REF: refs write failed (rules check karo)', e);
-      fdb.ref('refTg/' + tu.id).remove().catch(() => { });   /* retry ho sake isliye lock hatao */
-      return;
-    }
-    dbg('SUCCESS: referral saved');
-    REF_BY = rUid;
-    dbSet('ref', { by: rUid, ts: Date.now() });
-    const wg = rn(REFC.welcomeGems);
-    if (wg > 0) { BAL.gems += wg; saveBal(); refreshBal(); toast('🎁 Welcome bonus +' + wg + ' 💎'); }
+  const myLink = () => {
+    const base = String(REFC.botApp || BOT_APP).replace(/[?#].*$/, '').replace(/\/+$/, '');
+    return UID ? base + '?startapp=ref_' + refCode() : base;
   };
   refCopy = function () {
     const t = myLink();
@@ -137,7 +58,7 @@
   };
 
   /* ---------- friend ka progress (games played) referrer ko bhejna ---------- */
-  var REF_BY = null, GP_LAST = -1, BY_TRY = 0;
+  let REF_BY = null, GP_LAST = -1, BY_TRY = 0;
   const _ar = applyRemote;
   applyRemote = function (v, first) { _ar(v, first); if (v && v.ref && v.ref.by) REF_BY = v.ref.by; };
 
@@ -152,11 +73,8 @@
   function pushProg() {
     if (!UID || !REF_BY) return;
     const p = Math.min(1000, Math.floor(rn(typeof ST !== 'undefined' && ST ? ST.played : 0)));
-    if (p <= GP_LAST) return;   /* sirf badhta hai */
-    fdb.ref('refs/' + REF_BY + '/' + UID + '/gp')
-      .transaction(x => (typeof x === 'number' && x >= p) ? undefined : p)
-      .then(() => { GP_LAST = p; })
-      .catch(e => console.error('REF: gp write failed (rules check karo)', e));
+    if (p === GP_LAST) return;
+    fdb.ref('refs/' + REF_BY + '/' + UID + '/gp').set(p).then(() => { GP_LAST = p; }).catch(() => { });
   }
   setInterval(() => {
     if (!UID) return;
@@ -175,19 +93,11 @@
       for (const id of ids) {
         const r = REFS[id]; if (!r || r.claimed) continue;
         if (!isRdy(r)) { wait++; continue; }
-        /* fresh gp Firebase se verify karo */
-        let fresh = r;
-        try {
-          const snap = await fdb.ref('refs/' + UID + '/' + id).once('value');
-          const fv = snap.val();
-          if (fv) fresh = Object.assign({}, r, fv);
-        } catch (e) { dbg('claim: fresh read fail', e); }
-        if (!isRdy(fresh)) { wait++; REFS[id] = Object.assign({}, r, fresh); continue; }
         const gg = rn(REFC.rewardGems), cc = rn(REFC.rewardCash);
         const res = await fdb.ref('refs/' + UID + '/' + id + '/claimed').transaction(x => x ? undefined : 1);
         if (!res.committed) continue;
         fdb.ref('refs/' + UID + '/' + id).update({ g: gg, c: cc, cts: Date.now() }).catch(() => { });
-        REFS[id] = Object.assign({}, fresh, { claimed: 1, g: gg, c: cc });
+        REFS[id] = Object.assign({}, r, { claimed: 1, g: gg, c: cc });
         g += gg; c += cc; msAdd('inv'); tkAdd('i1');
       }
     } catch (e) { console.error(e); }
@@ -209,7 +119,7 @@
 
   const shareBox3 = () => `<div class="rr-sh"><div class="rr-sht">${rwI(RWA.mega, '📣', 90, 70)}<div><span>Share your referral link &amp;</span><b>start earning</b></div></div>
 <div class="rr-lk">${rwI(RWA.link, '🔗', 24, 24)}<span>${esc(myLink().replace(/^https?:\/\//, ''))}</span><button onclick="refCopy()" aria-label="Copy link">${A(RWA.copy, '⧉', 22, 26)}</button></div>
-<div class="rr-code" onclick="refCopy()"><small>Your referral code</small><b>${esc(UID ? myCode() : '—')}</b><em>Tap to copy link</em></div>
+<div class="rr-code" onclick="refCopy()"><small>Your referral code</small><b>${esc(UID ? refCode() : '—')}</b><em>Tap to copy link</em></div>
 <div class="rr-sb">${[['wa', rwI(RWA.wa, '💬', 40, 44), 'WhatsApp'], ['tg', TG_SVG(40), 'Telegram'], ['fb', rwI(RWA.fb, 'f', 40, 44), 'Facebook'], ['sh', rwI(RWA.more, '⤴', 40, 44), 'More']].map(b => `<button class="rr-b ${b[0] === 'tg' ? 'tgx' : b[0]}" onclick="refShare('${b[0]}')"><span class="rr-bi">${b[1]}</span><small>${b[2]}</small></button>`).join('')}</div></div>`;
 
   const prog = r => {
@@ -256,7 +166,7 @@ ${rd.length ? `<div class="rw-clw"><i class="sp l"></i><button class="rw-claim" 
 <div class="rr-fc"><div class="rr-top"><div class="rr-art">${rwI(RWA.kids, '👨‍👩‍👧', 150, 120)}<div class="rr-rb">My Friends (${L.length})</div></div><i class="rr-dv"></i>
 <div class="rr-em">${rwI(RWA.add, '👥', 64, 56)}<b>${L.length ? L.length + (L.length > 1 ? ' friends' : ' friend') + ' joined.<br>Keep inviting!' : 'No friends yet.<br>Invite friends &amp; earn!'}</b></div></div>
 ${L.length ? '<div class="rr-list">' + rows + '</div>' : ''}</div>
-${shareBox3()}`;
+<div class="rr-sh"><div class="rr-sht">${rwI(RWA.mega, '📣', 90, 70)}<div><span>Share your referral link &amp;</span><b>start earning</b></div></div></div>`;
   };
 
   /* ---------- Refer Rules (professional + animation) ---------- */
@@ -280,23 +190,23 @@ ${shareBox3()}`;
       'Fake, duplicate or automated accounts are removed and rewards cancelled.',
       'We may change rewards or rules at any time.'
     ];
-    const dly = i => `style="--d:${(0.5 + i * 0.14).toFixed(2)}s"`;
+    const D = i => `style="--d:${(0.5 + i * 0.14).toFixed(2)}s"`;
     return `<div class="rl${fx ? ' rl-go' : ''}">
 <div class="rl-hero"><i class="rl-glow"></i><span class="rl-coin">₹</span><h2>Refer &amp; Earn</h2>
 <div class="rl-amt">${rew}</div><p class="rl-type"><span>${esc(heroTxt)}</span></p></div>
 <div class="rl-h">How it works</div>
-<div class="rl-steps">${steps.map((s, i) => `<div class="rl-s" ${dly(i)}><span class="rl-n">${i + 1}</span><span class="rl-i">${s[0]}</span><div><b>${s[1]}</b><p>${s[2]}</p></div></div>`).join('')}</div>
+<div class="rl-steps">${steps.map((s, i) => `<div class="rl-s" ${D(i)}><span class="rl-n">${i + 1}</span><span class="rl-i">${s[0]}</span><div><b>${s[1]}</b><p>${s[2]}</p></div></div>`).join('')}</div>
 <div class="rl-h">Rewards at a glance</div>
 <div class="rl-tiles">
-<div ${dly(4)}><small>You earn</small><b>${rew}</b><i>per friend</i></div>
-<div ${dly(5)}><small>Friend gets</small><b>${w ? w + ' 💎' : '—'}</b><i>welcome bonus</i></div>
-<div ${dly(6)}><small>Unlocks after</small><b>${n}</b><i>games played</i></div></div>
+<div ${D(4)}><small>You earn</small><b>${rew}</b><i>per friend</i></div>
+<div ${D(5)}><small>Friend gets</small><b>${w ? w + ' 💎' : '—'}</b><i>welcome bonus</i></div>
+<div ${D(6)}><small>Unlocks after</small><b>${n}</b><i>games played</i></div></div>
 <div class="rl-h">Weekly leaderboard prizes</div>
-<div class="rl-c" ${dly(7)}><p class="rl-sub">Every friend also gives you <b>${rfm(pt)} points</b>. Top 10 each week win cash prizes.</p>
+<div class="rl-c" ${D(7)}><p class="rl-sub">Every friend also gives you <b>${rfm(pt)} points</b>. Top 10 each week win cash prizes.</p>
 ${pr.map((z, i) => `<div class="rl-pz"><span>${medal(i)}<em>Rank ${i + 1}</em></span><b>₹${rfm(z)}</b></div>`).join('')}
 <small class="rf-sm">The week runs Saturday to Friday. Prizes are credited by our team after the week ends.</small></div>
 <div class="rl-h">Terms</div>
-<div class="rl-c" ${dly(8)}><ul class="rl-ul">${terms.map(t => '<li>' + t + '</li>').join('')}</ul></div></div>`;
+<div class="rl-c" ${D(8)}><ul class="rl-ul">${terms.map(t => '<li>' + t + '</li>').join('')}</ul></div></div>`;
   };
 
   /* ---------- FAQ text ---------- */
