@@ -530,7 +530,7 @@ const sb='';
 /* Avatar PNG ka seedha path (game ke andar bhi sahi chalta hai) + kaun kaun se avatar PNG sach me maujood hain */
 const AVURL=k=>new URL('assets/'+k+'.png',location.href).pathname;
 const AVOK=[];
-['av1','av2','av3','av4','av5','av6','av7','av8','av9','av10'].forEach(k=>{const i=new Image();i.onload=()=>{if(!AVOK.includes(k))AVOK.push(k)};i.src=AVURL(k)});
+['av1','av2','av3','av4','av5'].forEach(k=>{const i=new Image();i.onload=()=>{if(!AVOK.includes(k))AVOK.push(k)};i.src=AVURL(k)});
 const G=(n=20)=>A('gem','💎',n,n+4);
 const AV=(w)=>A(myAv>1?'av'+myAv:'avatar','🧑',w*.6,0);
 const AR=()=>A('arrow_circle','➜',14,24);
@@ -1097,7 +1097,7 @@ async function boot(){
  go('home');setTimeout(showDaily,500);
 }
 </script>
-<script src="profile_plus.js"></script>
+<script src="profile_plus.js?v=2"></script>
 <script src="remote_config.js"></script>
 <script src="ads.js"></script>
 <script src="refer.js"></script>
