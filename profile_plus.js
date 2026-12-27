@@ -1,6 +1,6 @@
 /* =====================================================================
    profile_plus.js  —  Ludo Masters
-   Edit Profile (name/bio), 30 Avatars (free / mission-task / VIP),
+   Edit Profile (name/bio), 5 Avatars (sab free),
    My Stats (played/won/lost), Withdraw (only ₹, min ₹50),
    + avatar-sync fix on all pages.
    index.html me "boot();" se PEHLE load hota hai (README upar chat me).
@@ -10,7 +10,9 @@
 const MIN_WD = 50;            /* minimum withdrawal ₹ */
 const DEMO_PAYMENTS = true;   /* true = Deposit button demo me VIP unlock karega. Real payment lagane ke baad FALSE karo
                                  aur payment success par onDepositSuccess(amount) call karo */
-const AV_TOTAL = 30;          /* total avatars: 1-5 free, 6-20 mission/task, 21-30 VIP */
+const AV_TOTAL = 5;           /* total avatars: assets/av1.png ... av5.png (sab free) */
+/* purana save kiya hua 6-30 avatar ho to bhi 1-5 me se hi photo dikhe */
+const avImg = i => 'av' + (((i - 1) % AV_TOTAL) + 1);
 
 /* ---------- LOCAL STATE (Firebase se sync hota hai) ---------- */
 let PROF = { name: 'LudoKing123', bio: '' };
@@ -38,43 +40,22 @@ function ppCopy() {
   toast('ID copied');
 }
 
-/* ---------- AVATAR UNLOCK RULES ---------- */
+/* ---------- AVATAR SELECT ---------- */
 const mc = () => Object.keys((MS && MS.c) || {}).length;   /* claimed missions */
-const UNL = {
-  6: ['Play 1 game', () => ST.played >= 1],
-  7: ['Win 1 game', () => ST.won >= 1],
-  8: ['Complete 1 mission', () => mc() >= 1],
-  9: ['Play 5 games', () => ST.played >= 5],
-  10: ['Complete 2 missions', () => mc() >= 2],
-  11: ['Win 3 games', () => ST.won >= 3],
-  12: ['Complete 3 missions', () => mc() >= 3],
-  13: ['Play 10 games', () => ST.played >= 10],
-  14: ['Win 5 games', () => ST.won >= 5],
-  15: ['Complete 4 missions', () => mc() >= 4],
-  16: ['Play 20 games', () => ST.played >= 20],
-  17: ['Win 10 games', () => ST.won >= 10],
-  18: ['Complete all missions', () => mc() >= 5],
-  19: ['Win 15 games', () => ST.won >= 15],
-  20: ['Win 25 games', () => ST.won >= 25]
-};
-const isUn = i => i <= 5 || (i <= 20 ? UNL[i][1]() : !!VIP);
-const reqTxt = i => i <= 5 ? 'Free' : i <= 20 ? UNL[i][0] : 'VIP · Deposit';
 
 function ppPick(i) {
-  if (!isUn(i)) { toast('🔒 ' + (i > 20 ? 'VIP only – make a deposit' : reqTxt(i))); return; }
-  if (i === myAv) return;
+  if (i < 1 || i > AV_TOTAL || i === myAv) return;
   myAv = i; dbSet('myAv', i);
   rer(); toast('Avatar updated');
 }
 pickAv = function (i) { ppPick(i); };
 
 function avTile(i) {
-  const un = isUn(i), sel = myAv === i;
-  return `<div class="av-t${sel ? ' sel' : ''}${un ? '' : ' lk'}" onclick="ppPick(${i})">
-  <div class="av-im">${A('av' + i, '🧑', 34, 0)}${un ? '' : '<span class="av-lock">' + A('lock_icon', '🔒', 22, 26) + '</span>'}${sel ? '<b class="av-ck">✓</b>' : ''}${i > 20 ? '<span class="av-vip">VIP</span>' : ''}</div>
-  <small>${sel ? 'Selected' : un ? 'Unlocked' : reqTxt(i)}</small></div>`;
+  const sel = myAv === i;
+  return `<div class="av-t${sel ? ' sel' : ''}" onclick="ppPick(${i})">
+  <div class="av-im">${A(avImg(i), '🧑', 34, 0)}${sel ? '<b class="av-ck">✓</b>' : ''}</div>
+  <small>${sel ? 'Selected' : 'Free'}</small></div>`;
 }
-const avGrid = (a, b) => '<div class="av-g">' + Array.from({ length: b - a + 1 }, (_, k) => avTile(a + k)).join('') + '</div>';
 
 /* ---------- LEVEL / XP (stats se nikalta hai) ---------- */
 function calcMe() {
@@ -96,7 +77,7 @@ V.profile = () => {
   ];
   return `<div class="pf-pg">
 <div class="pf-bar"><button class="pf-rb" onclick="go('home')">${A('back', '‹', 18, 22)}</button><div class="pf-t">Profile</div><button class="pf-rb" onclick="go('menu')">${A('set_settings', '⚙️', 18, 24)}</button></div>
-<div class="pf-card"><div class="pf-ring" onclick="go('avatars')">${A('av' + myAv, '🧑', 50, 0)}<span class="pf-ed">${A('edit_pencil', '✏️', 12, 14)}</span></div>
+<div class="pf-card"><div class="pf-ring" onclick="go('avatars')">${A(avImg(myAv), '🧑', 50, 0)}<span class="pf-ed">${A('edit_pencil', '✏️', 12, 14)}</span></div>
 <div class="pf-in"><div class="pf-nm" onclick="ppEdit()">${esc(ME.name)}${A('verified', '✔', 14, 18)}</div>
 <div class="pf-id" onclick="ppCopy()">ID: ${ME.id}${A('copy', '⧉', 12, 16)}</div>
 ${PROF.bio ? `<div class="pf-bio">${esc(PROF.bio)}</div>` : ''}
@@ -105,7 +86,7 @@ ${PROF.bio ? `<div class="pf-bio">${esc(PROF.bio)}</div>` : ''}
 <div class="pf-st"><div class="pf-sc g">${A('gem', '💎', 40, 46)}<div><b>${Math.round(BAL.gems)}</b><small>Diamond Balance</small></div><button class="pf-pl" onclick="go('store')">+</button></div>
 <div class="pf-sc">${A('stat_trophy', '🏆', 40, 46)}<div><b>${ME.games}</b><small>Total Games</small></div></div></div>
 <div class="pf-av" id="pfav"><div class="pf-ah"><span>${A('title_community', '👥', 20, 26)}Choose Avatar</span><a onclick="go('avatars')">View All ${A('chevron', '›', 14, 14)}</a></div>
-<div class="pf-ag">${[1, 2, 3, 4, 5].map(i => `<div class="pf-a${i == myAv ? ' on' : ''}" onclick="ppPick(${i})">${A('av' + i, '🧑', 34, 0)}${i == myAv ? '<b>✓</b>' : ''}</div>`).join('')}</div></div>
+<div class="pf-ag">${[1, 2, 3, 4, 5].map(i => `<div class="pf-a${i == myAv ? ' on' : ''}" onclick="ppPick(${i})">${A(avImg(i), '🧑', 34, 0)}${i == myAv ? '<b>✓</b>' : ''}</div>`).join('')}</div></div>
 ${rows.map(r => `<div class="pf-row" onclick="${r[4]}"><span class="pf-ri">${A(r[0], r[1], 24, 32)}</span><div><b>${r[2]}</b><small>${r[3]}</small></div>${A('chevron', '›', 16, 16)}</div>`).join('')}
 <div class="pf-foot">${A('crown_corner', '👑', 40, 70)}${A('crown_corner', '👑', 40, 70)}</div></div>`;
 };
@@ -113,7 +94,7 @@ ${rows.map(r => `<div class="pf-row" onclick="${r[4]}"><span class="pf-ri">${A(r
 /* ---------- EDIT PROFILE (bottom sheet) ---------- */
 function ppEdit() {
   sheet(`<div class="pp-t">Edit Profile</div>
-<div class="pp-av">${A('av' + myAv, '🧑', 40, 0)}</div>
+<div class="pp-av">${A(avImg(myAv), '🧑', 40, 0)}</div>
 <label>Display Name</label>
 <input id="ppn" maxlength="16" value="${esc(PROF.name)}" oninput="ppVal()" autocomplete="off" spellcheck="false">
 <div class="pp-r"><span id="ppe"></span><span id="ppc"></span></div>
@@ -153,15 +134,9 @@ function ppLogout() {
 function ppLogout2() { firebase.auth().signOut().then(() => location.reload()).catch(() => location.reload()); }
 
 /* ---------- AVATARS PAGE ---------- */
-V.avatars = () => {
-  const un = Array.from({ length: AV_TOTAL }, (_, i) => i + 1).filter(isUn).length;
-  return `<div class="pf-pg">
-<div class="pf-bar"><button class="pf-rb" onclick="go('profile')">${A('back', '‹', 18, 22)}</button><div class="pf-t">Avatars</div><div class="av-cnt">${un}/${AV_TOTAL}</div></div>
-<div class="av-card"><div class="av-sh">Free Avatars</div>${avGrid(1, 5)}</div>
-<div class="av-card"><div class="av-sh">Mission &amp; Task Rewards <small>Unlock by playing</small></div>${avGrid(6, 20)}</div>
-<div class="av-card vipc"><div class="av-sh"><span style="display:flex;align-items:center;gap:6px">${A('level_crown', '👑', 18, 24)}VIP Avatars</span> <small>${VIP ? 'Unlocked' : 'Unlock with a deposit'}</small></div>${avGrid(21, 30)}
-${VIP ? '' : `<button class="pp-s vipb" onclick="go('store')">Deposit &amp; Become VIP</button>`}</div></div>`;
-};
+V.avatars = () => `<div class="pf-pg">
+<div class="pf-bar"><button class="pf-rb" onclick="go('profile')">${A('back', '‹', 18, 22)}</button><div class="pf-t">Avatars</div><div class="av-cnt">${AV_TOTAL}/${AV_TOTAL}</div></div>
+<div class="av-card"><div class="av-sh">Choose Avatar</div><div class="av-g">${[1, 2, 3, 4, 5].map(avTile).join('')}</div></div></div>`;
 
 /* ---------- MY STATS PAGE ---------- */
 V.stats = () => {
@@ -179,7 +154,6 @@ V.stats = () => {
 <div class="ps-box"><div class="ps-it"><span class="ps-l">${A('level_crown', '👑', 18, 24)}Level</span><b>${ME.level}</b></div>
 <div class="ps-it"><span class="ps-l">${A('stat_star', '⭐', 18, 24)}XP in this level</span><b>${ME.xp} / ${ME.max}</b></div>
 <div class="ps-it"><span class="ps-l">${A('mis_trophy', '🏆', 18, 24)}Missions completed</span><b>${mc()}</b></div>
-<div class="ps-it"><span class="ps-l">${A('title_community', '👥', 18, 24)}Avatars unlocked</span><b>${Array.from({ length: AV_TOTAL }, (_, i) => i + 1).filter(isUn).length} / ${AV_TOTAL}</b></div>
 <div class="ps-it"><span class="ps-l">${A('gem', '💎', 18, 24)}Diamonds</span><b>${Math.round(BAL.gems)}</b></div></div>
 ${p ? '' : '<div class="ps-em">No games played yet. Play your first game to see your stats here!</div>'}
 <button class="pp-s vipb" style="margin-top:14px" onclick="go('games')">Play Now</button></div>`;
@@ -231,13 +205,13 @@ function ppWdGo() {
 const DEP_AMT = [250, 400, 800, 1200, 2000, 4000];
 function ppDep(i) {
   if (!DEMO_PAYMENTS) { toast('Payment gateway not connected yet'); return; }
-  sheet(`<div class="pp-t">Demo Deposit</div><p class="pp-p">Test mode: deposit of <b>₹${DEP_AMT[i]}</b> will unlock VIP avatars.</p>
+  sheet(`<div class="pp-t">Demo Deposit</div><p class="pp-p">Test mode: deposit of <b>₹${DEP_AMT[i]}</b> will make you VIP.</p>
 <div class="pp-bt"><button class="pp-c" onclick="ppClose()">Cancel</button><button class="pp-s" onclick="ppClose();onDepositSuccess(${DEP_AMT[i]})">Pay ₹${DEP_AMT[i]}</button></div>`);
 }
 /* Real payment success hone par isko call karo: onDepositSuccess(amount) */
 function onDepositSuccess(amount) {
   VIP = 1; dbSet('vip', 1);
-  toast('👑 VIP unlocked! 10 VIP avatars available');
+  toast('👑 VIP unlocked!');
   rer();
 }
 
@@ -259,7 +233,7 @@ loadGameModule = async function (k) {
 };
 
 /* ---------- AVATAR SYNC FIX: har page par same avatar ---------- */
-const fixAv = h => h.replace(/assets\/avatar\.png/g, 'assets/av' + myAv + '.png');
+const fixAv = h => h.replace(/assets\/av(?:atar|\d+)\.png/g, 'assets/' + avImg(myAv) + '.png');
 ['pool', 'match', 'tasks'].forEach(k => { const o = V[k]; V[k] = function () { return fixAv(o()); }; });
 (() => {
   const o = V.home;
@@ -292,6 +266,7 @@ const _ar = applyRemote;
 applyRemote = function (v, first) {
   _ar(v, first);
   v = v || {};
+  if (myAv > AV_TOTAL) { myAv = 1; dbSet('myAv', 1); }   /* purana locked avatar -> av1 */
   const np = Object.assign({ name: 'LudoKing123', bio: '' }, v.prof || {});
   const ns = Object.assign({ played: 0, won: 0, lost: 0 }, v.st || {});
   const nv = v.vip ? 1 : 0, nw = v.wd || {};
@@ -332,18 +307,13 @@ applyRemote = function (v, first) {
 /* avatars page */
 .av-cnt{min-width:calc(52*var(--u));text-align:center;color:#fff;font-weight:800;font-size:calc(13*var(--u));padding:calc(6*var(--u)) calc(10*var(--u));border-radius:calc(16*var(--u));background:linear-gradient(180deg,#7b3fe4,#4b1fa8);border:calc(1.5*var(--u)) solid rgba(255,255,255,.35)}
 .av-card{margin-top:calc(12*var(--u));padding:calc(10*var(--u)) calc(10*var(--u)) calc(12*var(--u));border-radius:calc(20*var(--u));background:linear-gradient(180deg,rgba(235,220,255,.94),rgba(205,180,250,.92));border:calc(2*var(--u)) solid rgba(255,255,255,.7)}
-.av-card.vipc{background:linear-gradient(180deg,#fff0c2,#f3d27a);border-color:#fff3c0}
 .av-sh{font-weight:800;font-size:calc(15*var(--u));color:#3a1590;margin:0 calc(4*var(--u)) calc(8*var(--u));display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.av-sh small{font-size:calc(11*var(--u));font-weight:600;color:#6a5aa8}
 .av-g{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(8*var(--u))}
 .av-t{text-align:center;cursor:pointer}
 .av-im{position:relative;aspect-ratio:.9;border-radius:calc(14*var(--u));border:calc(2.5*var(--u)) solid transparent;background:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;font-size:calc(30*var(--u));overflow:visible}
 .av-im img.as{width:100%;height:100%;border-radius:calc(11*var(--u));object-fit:cover}
 .av-t.sel .av-im{border-color:#ffd34c;box-shadow:0 0 calc(10*var(--u)) rgba(255,205,70,.85)}
-.av-t.lk .av-im img.as,.av-t.lk .av-im .ph{filter:grayscale(1) brightness(.6)}
-.av-lock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(22*var(--u))}
 .av-ck{position:absolute;top:calc(-7*var(--u));right:calc(-7*var(--u));width:calc(20*var(--u));height:calc(20*var(--u));border-radius:50%;background:#fff;color:#5b2fd0;font-size:calc(12*var(--u));display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
-.av-vip{position:absolute;left:50%;top:calc(-7*var(--u));transform:translateX(-50%);padding:0 calc(7*var(--u));border-radius:calc(8*var(--u));background:linear-gradient(180deg,#ffd84a,#ff9a14);color:#5a2a00;font-weight:800;font-size:calc(9*var(--u));line-height:calc(14*var(--u))}
 .av-t small{display:block;margin-top:calc(4*var(--u));font-size:calc(10*var(--u));font-weight:600;color:#4a3a8a;line-height:1.15;min-height:calc(24*var(--u))}
 /* stats page */
 .ps-ring{--p:0;width:calc(150*var(--u));height:calc(150*var(--u));margin:calc(14*var(--u)) auto;border-radius:50%;background:conic-gradient(#5fe03a calc(var(--p)*1%),rgba(255,255,255,.2) 0);display:flex;align-items:center;justify-content:center;box-shadow:0 0 calc(18*var(--u)) rgba(120,80,255,.5)}
@@ -408,7 +378,7 @@ function gcSync() {
 }
 function gcShow(img) { img.closest('.gc').style.display = ''; gcSync(); }
 function gcGone(img) { img.closest('.gc').remove(); gcSync(); }
-const gcard = (g, sm) => `<div class="gc ${g[2]} ${sm}" style="display:none;cursor:pointer" onclick="openGame('${g[0]}')"><div class="im"><img class="as" src="assets/${g[1]}.png" alt="" onload="gcShow(this)" onerror="gcGone(this)"></div><p>${esc(GAMES[g[0]].title)}</p><button class="pn">Play Now</button></div>`;
+const gcard = (g, sm) => `<div class="gc ${g[2]} ${sm}" style="display:none;cursor:pointer" onclick="openGame('${g[0]}')"><div class="im"><img class="as" src="${IMG(g[1])}" alt="" onload="gcShow(this)" onerror="gcGone(this)"></div><p>${esc(GAMES[g[0]].title)}</p><button class="pn">Play Now</button></div>`;
 V.games = () => `<div class="top"><div class="ttl">${A('title_gamepad', '🎮', 26, 30)}All Games</div></div>
 <div class="gsec" style="display:none"><div class="grid">${GM_MAIN.map(g => gcard(g, '')).join('')}</div></div>
 <div class="gsec" style="display:none"><div class="sec"><span style="display:flex;gap:6px;align-items:center">${A('star_featured', '⭐', 18, 22)}Featured Games</span><a>View All ${CH()}</a></div>
@@ -449,7 +419,7 @@ Object.keys(GAMES).forEach(k => { GAMES[k].poolBg = GAMES[k].poolBg || 'pool_bg_
 
 (() => {
   const st = document.createElement('style');
-  st.textContent = `#app.pb #screen{background:var(--pbg) center/cover no-repeat}.ps-l{display:flex;align-items:center;gap:calc(8*var(--u))}.ps-c span{display:flex;justify-content:center}.ps-ring>div img.as{margin-bottom:calc(2*var(--u))}.av-lock img.as{width:calc(26*var(--u))!important;height:calc(26*var(--u))!important;filter:none!important}.av-sh img.as{vertical-align:middle}`;
+  st.textContent = `#app.pb #screen{background:var(--pbg) center/cover no-repeat}.ps-l{display:flex;align-items:center;gap:calc(8*var(--u))}.ps-c span{display:flex;justify-content:center}.ps-ring>div img.as{margin-bottom:calc(2*var(--u))}.av-sh img.as{vertical-align:middle}`;
   document.head.appendChild(st);
 })();
 
@@ -502,7 +472,7 @@ const LOAD_IMGS = [
   'stats_chart', 'chevron', 'nav_home', 'nav_games', 'nav_community', 'nav_store', 'nav_menu',
   'dr_header', 'loading_logo'
 ];
-const LOAD_TIPS = ['Roll the dice, rule the board!', 'Complete missions to unlock new avatars', 'Invite friends and earn rewards', 'Win games to level up faster', 'Deposit to unlock VIP avatars'];
+const LOAD_TIPS = ['Roll the dice, rule the board!', 'Complete missions to earn rewards', 'Invite friends and earn rewards', 'Win games to level up faster', 'Choose your favourite avatar'];
 
 function ldPips(n) {
   const P = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[n];
@@ -616,9 +586,9 @@ async function ldLoadImg(n) {
   }
 }
 function ldPreload(onStep) {
-  const list = LOAD_IMGS.slice();
+  const list = LOAD_IMGS.filter(n => !CA.url(n));
   
-  if (typeof myAv === 'number' && myAv > 5) list.push('av' + myAv);
+  if (typeof myAv === 'number') list.push(avImg(myAv));
   const uniq = [...new Set(list)];
   let done = 0; const total = uniq.length + 1;
   const step = () => { done++; onStep(done / total); };
