@@ -245,7 +245,14 @@ function rfFb(im) {
   if (im.dataset.fb) { im.remove(); return; }
   im.dataset.fb = 1; im.classList.add('fb'); im.src = 'assets/ref_rank1.png';
 }
-function refTab(t) { RF.tab = t; refRender(); document.getElementById('screen').scrollTop = 0; if (t === 'lb') refLoad(); }
+function refTab(t) {
+  RF.tab = t;
+  try { refRender(); document.getElementById('screen').scrollTop = 0; if (t === 'lb') refLoad(); }
+  catch (e) {   /* phone par console nahi dikhta, isliye error screen par dikhao */
+    console.error('REF: tab failed', e);
+    document.getElementById('screen').innerHTML = '<div class="rf-card"><h3>Error (' + t + ')</h3><p>' + esc(String(e && e.message || e)) + '</p><p>' + esc(refLink()) + '</p><button class="rf-cl" onclick="refCopy()">Copy link</button> <button class="rf-cl" onclick="refTab(\'lb\')">Back</button></div>';
+  }
+}
 function refPer(p) { RF.per = p; refRender(); }
 function refRw(x) { RF.rw = x; refRender(); }
 
