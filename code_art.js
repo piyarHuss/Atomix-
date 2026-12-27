@@ -140,12 +140,8 @@ BIG.rewards_banner=banner('BIG REWARDS','Play more, earn more',chest.replace('<g
 
 /* ---------- logo, avatar, game cards (pehle ye assets PNG se aate the) ---------- */
 const big=(k,w,h,s)=>BIG[k]=s.replace('<svg ',`<svg width="${w}" height="${h}" `);
-[['logo','LUDO','MASTERS'],['loading_logo','LUDO','MASTERS'],['logo_carrom','CARROM','MASTERS'],['logo_teenpatti','TEEN PATTI',''],['logo_snakes','SNAKES','& LADDERS'],['logo_chess','CHESS','MASTERS'],['logo_solitaire','SOLITAIRE','']]
+[['logo','LUDO','MASTERS'],['logo_carrom','CARROM','MASTERS'],['logo_teenpatti','TEEN PATTI',''],['logo_snakes','SNAKES','& LADDERS'],['logo_chess','CHESS','MASTERS'],['logo_solitaire','SOLITAIRE','']]
  .forEach(([k,a,b])=>big(k,320,190,logo(a,b.replace('&','&amp;'))));
-const face=(bg,skin,hair,shirt,girl)=>svg('0 0 100 100',`<rect width="100" height="100" fill="${bg}"/>${girl?`<path d="M20 48Q18 14 50 14T80 48L84 82H16Z" fill="${hair}"/>`:''}<path d="M14 100Q16 72 50 72T86 100Z" fill="${shirt}"/><rect x="42" y="62" width="16" height="16" rx="6" fill="${skin}"/><ellipse cx="50" cy="46" rx="25" ry="28" fill="${skin}"/><path d="M24 44Q20 14 52 15Q80 16 77 44Q68 28 54 28Q40 38 24 44Z" fill="${hair}"/><g fill="#2a1b3a"><circle cx="41" cy="48" r="3.5"/><circle cx="59" cy="48" r="3.5"/></g><path d="M40 60Q50 69 60 60" fill="none" stroke="#7a2a20" stroke-width="3" stroke-linecap="round"/>`);
-[['#7fd8ff','#f4c08a','#4a2410','#e3242b'],['#ffc1e3','#f7cda0','#5a2a12','#7b2be0',1],['#b9f08a','#c98a5a','#1c1410','#1479e8'],['#ffd86b','#e9ab78','#2b1a3f','#1fa80e',1],['#c9b6ff','#f4c08a','#d96a12','#2a1b5e']]
- .forEach((f,i)=>BIG['av'+(i+1)]=face(...f));
-BIG.avatar=BIG.av1;
 big('game_ludo',160,100,scene(`<g transform="translate(40 10)"><rect width="80" height="80" rx="9" fill="#fff"/>${quad.map((c,i)=>`<rect x="${5+(i%2)*40}" y="${5+(i>1)*40}" width="30" height="30" rx="6" fill="${c}"/>`).join('')}</g>${die(108,52,.7,15)}`));
 big('game_carrom',160,100,scene(`<rect x="42" y="12" width="76" height="76" rx="8" fill="#f3c989" stroke="#8a3d00" stroke-width="6"/><g fill="#2a1206"><circle cx="52" cy="22" r="6"/><circle cx="108" cy="22" r="6"/><circle cx="52" cy="78" r="6"/><circle cx="108" cy="78" r="6"/></g><circle cx="80" cy="50" r="15" fill="none" stroke="#8a3d00" stroke-width="2"/><g stroke="#2a1206"><circle cx="80" cy="50" r="5" fill="#e3242b"/><circle cx="80" cy="39" r="5" fill="#fff"/><circle cx="70" cy="56" r="5" fill="#222"/><circle cx="90" cy="56" r="5" fill="#fff"/></g>`));
 ART.stat_lost=`<path d="M32 57C-6 34 4 8 20 8Q28 8 32 17Q36 8 44 8C60 8 70 34 32 57Z" fill="#ff5a6a" stroke="#8f1424" stroke-width="3"/><path d="M33 17 24 31 38 36 29 50" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`;
@@ -156,12 +152,19 @@ window.CA={url(k){
   const s=BIG[k]||(ART[k]&&svg('0 0 64 64',ART[k]));
   return cache[k]=s?enc(s):null;
 }};
-window.IMG=k=>CA.url(k)||'data:,';   /* PNG par wapas kabhi nahi jayega */
+/* ---------- SIRF ye images assets folder se aayengi ----------
+   background (bg, loading_bg, ..._bg...), loading_logo, 5 character (av1-av5), refer page (refer_...)
+   aur game khelte waqt game ki sabhi images */
+const KEEP=/^(bg|loading_logo|av[1-5]|\w+_bg(_\w+)?|(refer|ref|rf|invite)_\w+)$/;
+const inGame=()=>!!document.querySelector('#app.game-active');
+const name=k=>k==='avatar'?'av1':k;
+window.IMG=k=>CA.url(k)||(inGame()||KEEP.test(name(k))?'assets/'+name(k)+'.png':'data:,');
 
 /* ---------- jahan code me seedha "assets/xyz.png" likha hai, use bhi code image se badlo ---------- */
 const RE=/(^|[\s"'()=<>,;])[^\s"'()=<>,;]*?assets\/([\w-]+)\.(?:png|jpe?g|webp|gif)(?:\?[^\s"'()<>;]*)?/gi;
 const safe=u=>u?u.replace(/["'() \n]/g,c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')):'data:,';
-const fix=v=>typeof v==='string'&&v.includes('assets/')?v.replace(RE,(m,b,n)=>b+safe(CA.url(n))):v;
+const swap=(m,b,n)=>KEEP.test(n)?m:n==='avatar'?m.replace(/avatar\./,'av1.'):b+safe(CA.url(n));
+const fix=v=>typeof v==='string'&&v.includes('assets/')&&!inGame()?v.replace(RE,swap):v;
 const wrap=(proto,prop,ok)=>{const d=Object.getOwnPropertyDescriptor(proto,prop);
  Object.defineProperty(proto,prop,{configurable:true,enumerable:d.enumerable,get:d.get,set(v){d.set.call(this,!ok||ok(this)?fix(v):v)}})};
 wrap(HTMLImageElement.prototype,'src');
