@@ -12,7 +12,7 @@
    SUPPORT: Community "Support" aur Profile "Help & Support" poora Support page kholte hain
    (Chat on Telegram @WinUpHelp + Send a message + FAQ + Write feedback).
    "Chat on Telegram" button https://t.me/WinUpHelp kholta hai.
-   Link badalna ho to neeche SUPPORT_URL badlo (ya admin config/refer/supportUrl).
+   Link badalna ho to neeche RF_SUPPORT_URL badlo (ya admin config/refer/supportUrl).
 
    Firebase paths (naye):
      refCodes/<code>          = referrer uid
@@ -60,10 +60,10 @@
      ref_rf_add.png, ref_rf_mega.png, ref_ic_link.png, ref_s_fb.png
    ===================================================================== */
 /* Support Telegram account: @WinUpHelp */
-const SUPPORT_URL = 'https://t.me/WinUpHelp';
+const RF_SUPPORT_URL = 'https://t.me/WinUpHelp';
 const REF_DEF = {
   enabled: true, rewardGems: 50, rewardCash: 0, welcomeGems: 20, ptsPerRef: 100,
-  prizes: '500,300,200,100,100,50,50,50,50,50', channelUrl: '', supportUrl: SUPPORT_URL
+  prizes: '500,300,200,100,100,50,50,50,50,50', channelUrl: '', supportUrl: RF_SUPPORT_URL
 };
 let REFC = Object.assign({}, REF_DEF), REFC_T = 0;
 let REFS = {};                                   /* mere referrals */
@@ -100,7 +100,7 @@ async function refCfg(force) {
   REFC_T = Date.now();
   const v = await rget('config/refer');
   REFC = Object.assign({}, REF_DEF, v);
-  if (!REFC.supportUrl) REFC.supportUrl = SUPPORT_URL;   /* admin ne khali chhoda to default @WinUpHelp */
+  if (!REFC.supportUrl) REFC.supportUrl = RF_SUPPORT_URL;   /* admin ne khali chhoda to default @WinUpHelp */
 }
 
 /* ---------- open / share ---------- */
@@ -114,7 +114,7 @@ function refOpenUrl(url) {
 }
 function refOpen(k) { const u = REFC[k]; if (!u) { toast('Coming soon'); return; } refOpenUrl(u); }
 /* Support: Telegram @WinUpHelp kholta hai */
-function openSupport() { refOpenUrl(REFC.supportUrl || SUPPORT_URL); }
+function openSupport() { refOpenUrl(REFC.supportUrl || RF_SUPPORT_URL); }
 function refCopy() {
   const t = refLink();
   const done = () => toast('Link copied ✓');
