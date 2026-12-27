@@ -84,7 +84,10 @@ const rsleep = ms => new Promise(r => setTimeout(r, ms));
 const rget = p => fdb.ref(p).once('value').then(s => s.val() || {}).catch(e => { console.error('REF: read failed', p, e); return {}; });
 const rtg = () => (window.Telegram && Telegram.WebApp) || null;
 const refCode = () => String(UID || '').slice(0, 10);
-const refLink = () => UID ? BOT_APP + '?startapp=ref_' + refCode() : BOT_APP;
+const refLink = () => {
+  const tg = rtg(), u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  return u && u.id ? 'https://t.me/Lwinup_bot?start=' + u.id : 'https://t.me/Lwinup_bot';
+};
 function wk(off) {                                /* hafta SATURDAY se shuru */
   const d = new Date(); d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() - ((d.getDay() + 1) % 7) - off * 7); return d;
