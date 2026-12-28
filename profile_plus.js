@@ -586,7 +586,7 @@ async function ldLoadImg(n) {
   }
 }
 function ldPreload(onStep) {
-  const list = LOAD_IMGS.filter(n => !CA.url(n));
+  const list = LOAD_IMGS.filter(n => /^(bg|loading_logo|av[1-5])$/.test(n));   /* sirf ye PNG load hon, baaki code_art.js banata hai */
   
   if (typeof myAv === 'number') list.push(avImg(myAv));
   const uniq = [...new Set(list)];
