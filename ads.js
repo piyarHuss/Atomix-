@@ -11,7 +11,7 @@
    ===================================================================== */
 (() => {
   const DEBUG = true;           /* TEST: toast me chain + error dikhega. Live me false */
-  const CARD_FALLBACK = false;  /* false = card ka apna network hi chalega. true = fail hone par Primary/Fallback chalega */
+  const CARD_FALLBACK = true;   /* false = card ka apna network hi chalega. true = fail hone par Primary/Fallback chalega */
 
   const DEF = {
     pNet: 'adsgram', pBlock: '59522',
@@ -115,7 +115,8 @@
 
     /* Adsgram: "BlockId should starts with int-" error aaye to khud int- laga kar ek baar dobara */
     adsgram: block => new Promise((res, rej) => {
-      if (!window.Adsgram || !inTg()) return rej(new Error('Adsgram only works inside Telegram'));
+      if (!window.Adsgram) return rej(new Error('Adsgram SDK not loaded (internet / ad blocker check karo)'));
+      if (!inTg()) return rej(new Error('Adsgram only works inside Telegram'));
       const digits = String(block).replace(/^\D*/, '');
       const attempt = (id, retry) => {
         const fail = e => {
@@ -255,12 +256,12 @@
     if (!chain.length) chain.push({ net: 'demo', block: '' });
     dbg('task=' + (tid || 'NONE') + ' via=' + f.via + ' adNet=' + (task && task.adNet || '-') + ' used=' + used + '/' + lim + ' | ' + chain.map(x => x.net + ':' + x.block).join(' -> '));
 
-    let finished = 0;
+    let finished = 0, lastErr = '';
     busy = 1;
     loadingBox(true);
     const end = () => { busy = 0; lastEnd = Date.now(); loadingBox(false); };
     (function next(i) {
-      if (i >= chain.length) { end(); toast('Ad not available right now. Try again later'); return; }
+      if (i >= chain.length) { end(); toast('Ad not available right now. Try again later' + (DEBUG && lastErr ? ' | ' + lastErr : '')); return; }
       const p = chain[i];
       run[p.net](p.block).then(() => {
         if (finished) return; finished = 1; end();
@@ -269,6 +270,7 @@
         cb();                                          /* reward sirf yahan */
       }).catch(e => {
         if (e && e.skipped) { end(); toast('Ad skipped. Reward nahi mila'); return; }
+        lastErr = p.net + ': ' + (e && e.message || e);
         dbg(p.net + ' ' + p.block + ' failed: ' + (e && e.message || e));
         next(i + 1);
       });
