@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://www.gstatic.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://atomic-app-55e9b-default-rtdb.firebaseio.com">
@@ -522,16 +521,15 @@ const dbSet=(path,val)=>{if(!uref)return;uref.child(path).set(val).catch(e=>cons
 const jx=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((r,x)=>(r[x]=v[x],r),{}):v);
 </script>
 
-<script src="code_art.js"></script>
 <script>
 /* Sab PNG files "assets/" folder me rakho, naam bilkul yahi (key + .png). Missing ho to emoji placeholder dikhega. */
-const A=(k,e,s=34,w=40)=>`<img class="as" src="${IMG(k)}" ${w?`style="--w:calc(${w}*var(--u));--h:calc(${w}*var(--u))"`:''} alt="" onerror="fb(this,'${e}',${s})">`;
+const A=(k,e,s=34,w=40)=>`<img class="as" src="assets/${k}.png" ${w?`style="--w:calc(${w}*var(--u));--h:calc(${w}*var(--u))"`:''} alt="" onerror="fb(this,'${e}',${s})">`;
 const fb=(i,e,s)=>{const p=document.createElement('span');p.className='ph';p.style.setProperty('--s','calc('+s+'*var(--u))');p.textContent=e;i.replaceWith(p)};
 const sb='';
 /* Avatar PNG ka seedha path (game ke andar bhi sahi chalta hai) + kaun kaun se avatar PNG sach me maujood hain */
 const AVURL=k=>new URL('assets/'+k+'.png',location.href).pathname;
 const AVOK=[];
-['av1','av2','av3','av4','av5'].forEach(k=>{const i=new Image();i.onload=()=>{if(!AVOK.includes(k))AVOK.push(k)};i.src=AVURL(k)});
+['av1','av2','av3','av4','av5','av6','av7','av8','av9','av10'].forEach(k=>{const i=new Image();i.onload=()=>{if(!AVOK.includes(k))AVOK.push(k)};i.src=AVURL(k)});
 const G=(n=20)=>A('gem','💎',n,n+4);
 const AV=(w)=>A(myAv>1?'av'+myAv:'avatar','🧑',w*.6,0);
 const AR=()=>A('arrow_circle','➜',14,24);
@@ -553,7 +551,7 @@ const POOLS=[
  {id:'diamond',frame:'pool_diamond_frame',prize:'₹2',win:2,label:'Rupees',fee:'20',kind:'g',feeN:20,ic:'gem'},
  {id:'cash',frame:'pool_cash_frame',prize:'₹16',win:16,label:'Rupees',fee:'₹8',kind:'c',feeN:8,ic:'cash_stack'}
 ];
-const poolCard=p=>`<div class="pl-card"><img class="pl-img" src="${IMG(p.frame)}" alt="">
+const poolCard=p=>`<div class="pl-card"><img class="pl-img" src="assets/${p.frame}.png" alt="">
 <div class="pl-n" style="left:40%;top:43%">${p.prize}</div><div class="pl-l" style="left:40%;top:63%">${p.label}</div>
 <div class="pl-n sm" style="left:84%;top:53%">${p.fee}</div>
 <button class="pl-play" onclick="playPool('${p.id}')"></button></div>`;
@@ -660,7 +658,7 @@ const row=t=>{const p=TK.p[t.id]||0,done=TK.c[t.id],rdy=!done&&p>=t.n;let b;
 const sec=n=>`<div class="tk-sec">${A('star_featured','⭐',16,20)}${n}${A('star_featured','⭐',16,20)}</div>`;
 return `<div class="hm tk">
 <div class="top"><button class="mt-b" onclick="go('home')">${A('back','‹',20,24)}</button><div></div>${pill()}<button class="mt-b s tk-bell">${A('bell','🔔',20,24)}${ready?`<i>${ready}</i>`:''}</button></div>
-<div class="tk-h"><img class="tk-hi" src="${IMG('tk_header')}" alt="" onerror="this.style.display='none'"><div class="tk-t1">Daily Rewards</div><div class="tk-t2">&amp; Tasks</div><div class="tk-sub">Login every day to earn <b>amazing rewards!</b></div></div>
+<div class="tk-h"><img class="tk-hi" src="assets/tk_header.png" alt="" onerror="this.style.display='none'"><div class="tk-t1">Daily Rewards</div><div class="tk-t2">&amp; Tasks</div><div class="tk-sub">Login every day to earn <b>amazing rewards!</b></div></div>
 <div class="tk-login"><span>${A('tk_calendar','📅',32,38)}</span><div class="tk-lt"><b>Daily Login Bonus</b><small>Login today to get:</small></div><div class="tk-rw">${A('gem','💎',20,26)}<span class="tk-n">+10</span></div>${TK.login?'<button class="tk-b off" disabled>Claimed</button>':`<button class="tk-b g" data-ns onclick="claimLogin(this)">${A('daily_gift','🎁',16,22)}Claim</button>`}</div>
 ${sec('Watch Ads Tasks')}<div class="tk-list">${TASKS.filter(t=>t.sec==='ads').map(row).join('')}</div>
 ${sec('Complete Tasks')}<div class="tk-list">${TASKS.filter(t=>t.sec==='tasks').map(row).join('')}</div>
@@ -686,9 +684,9 @@ return `<div class="ms-h"><button class="ms-back" onclick="go('home')">${A('back
 /* Pool page - Ludo par tap karne se khulta hai. Text/amount sab POOLS se aata hai */
 pool:()=>`<div class="hm pl">
 <div class="top"><div class="av" onclick="go('profile')" style="cursor:pointer">${AV(42)}</div><div></div>${pill()}${A('bell','🔔',22,26)}</div>
-<img class="pl-img" src="${IMG(GAMES[curGame].banner)}" alt="">
+<img class="pl-img" src="assets/${GAMES[curGame].banner}.png" alt="">
 ${POOLS.map(poolCard).join('')}
-<img class="pl-img" style="margin-top:calc(12*var(--u))" src="${IMG('rewards_banner')}" alt="">
+<img class="pl-img" style="margin-top:calc(12*var(--u))" src="assets/rewards_banner.png" alt="">
 </div>`,
 
 /* Game Result page - match khatam hone par khulta hai. PNG missing ho to CSS wala design dikhega.
@@ -747,7 +745,7 @@ function showDaily(){
  const st=drState();if(st.claimed||document.getElementById('dr'))return;
  const cur=st.day,now7=cur===7,r7=DR[6];
  const el=document.createElement('div');el.id='dr';el.className='dr';el.onclick=e=>{if(e.target===el&&drBusy)closePopup()};
- el.innerHTML=`<div class="dr-box"><div class="dr-head"><img class="dr-hi" src="${IMG('dr_header')}" alt="" onerror="this.style.display='none'">
+ el.innerHTML=`<div class="dr-box"><div class="dr-head"><img class="dr-hi" src="assets/dr_header.png" alt="" onerror="this.style.display='none'">
  <div class="dr-tt">Daily <b>Reward</b></div><div class="dr-sub">Login every day and get <b>amazing rewards!</b></div></div>
  <div class="dr-g">${[0,1,2,3,4,5].map(i=>drCard(i,cur)).join('')}</div>
  <div class="dr-d7${now7?' now':''}" ${now7?'data-ns onclick="claimDaily()"':''}><b class="dr-t">Day 7</b>
@@ -1098,21 +1096,21 @@ async function boot(){
  go('home');setTimeout(showDaily,500);
 }
 </script>
-<script src="profile_plus.js?v=2"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="profile_plus.js"></script>
 <script src="remote_config.js"></script>
-<script src="ads.js"></script>
-<script src="refer.js?v=9"></script>
+<script src="ads.js?v=5"></script>
+<script src="refer.js?v=10"></script>
 <!-- <script src="refer_rw.js"></script> -->
-
-<script src="private_pl.js"></script>
+<!-- <script src="refer_fix.js"></script> -->
 <script src="private_pl.js"></script>
 <script src="matchmaking.js"></script>
 <script src="deposit.js?v=1"></script>
 <script src="carrom_patch.js"></script>
-<script src="carrom_patch.js"></script>
-<script src="only_code.js?v=5"></script>
-<script src="code_art.js?v=5"></script>
-
+<script src="fast_deposit.js"></script>
+<script src="tg_profile.js?v=3"></script>
+<!-- <script src="refer_fix2.js"></script> -->
+<script src="sw_register.js"></script>
 <script>
 boot();
 </script></body></html>
