@@ -1,5 +1,10 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en"><head>
+<script>/* error ki file aur line dikhane ke liye; fix ke baad hata dena */
+window.addEventListener('error',function(e){if(window._errShown||!e.message)return;window._errShown=1;alert(e.message+'\nFile: '+String(e.filename||'?').split('/').pop()+'\nLine: '+e.lineno)});
+window.addEventListener('unhandledrejection',function(e){if(window._errShown)return;window._errShown=1;var r=e.reason||{};alert(String(r.message||r)+'\n'+String(r.stack||'').slice(0,200))});
+</script>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://www.gstatic.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -500,6 +505,7 @@ nav button.on i img.as{filter:drop-shadow(0 2px 3px rgba(119,45,240,.18))}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="code_art.js"></script>
 <script>
 /* ================= FIREBASE (realtime cloud save, localStorage ki jagah) ================= */
 const firebaseConfig={
@@ -1099,7 +1105,7 @@ async function boot(){
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="profile_plus.js?v=4"></script>
 <script src="remote_config.js"></script>
-<script src="ads.js?v=3"></script>
+<script src="ads.js?v=9"></script>
 <script src="refer.js?v=10"></script>
 <!-- <script src="refer_rw.js"></script> -->
 <!-- <script src="refer_fix.js"></script> -->
