@@ -25,10 +25,7 @@
   window.refIsRdy = isRdy;
 
   /* ---------- link ---------- */
-  const myLink = () => {
-    const base = String(REFC.botApp || BOT_APP).replace(/[?#].*$/, '').replace(/\/+$/, '');
-    return UID ? base + '?startapp=ref_' + refCode() : base;
-  };
+  const myLink = () => refLink();   /* link sirf refer.js se: ?start=<telegram id> */
   refCopy = function () {
     const t = myLink();
     const done = () => toast('Link copied ✓');
