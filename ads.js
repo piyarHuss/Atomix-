@@ -256,7 +256,7 @@
     if (!chain.length) chain.push({ net: 'demo', block: '' });
     dbg('task=' + (tid || 'NONE') + ' via=' + f.via + ' adNet=' + (task && task.adNet || '-') + ' used=' + used + '/' + lim + ' | ' + chain.map(x => x.net + ':' + x.block).join(' -> '));
 
-    let finished = 0, lastErr = '';
+    let finished = 0, lastErr = '', agErr = '';
     busy = 1;
     loadingBox(true);
     const end = () => { busy = 0; lastEnd = Date.now(); loadingBox(false); };
@@ -268,9 +268,11 @@
         const s2 = dayState(); s2.t++; if (tid) s2.c[tid] = (s2.c[tid] || 0) + 1; saveDay(s2);
         LS.set('ads_last', Date.now());
         cb();                                          /* reward sirf yahan */
+        if (DEBUG && agErr) setTimeout(() => { try { Telegram.WebApp.showAlert(agErr.slice(0, 250)); } catch (x) { alert(agErr); } }, 1500);
       }).catch(e => {
         if (e && e.skipped) { end(); toast('Ad skipped. Reward nahi mila'); return; }
         lastErr = p.net + ': ' + (e && e.message || e);
+        if (p.net === 'adsgram') agErr = 'Adsgram block ' + p.block + ': ' + (e && e.message || e);
         dbg(p.net + ' ' + p.block + ' failed: ' + (e && e.message || e));
         next(i + 1);
       });
