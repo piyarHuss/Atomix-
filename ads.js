@@ -1,17 +1,17 @@
 /* =====================================================================
-   ads.js v9 - Ludo Masters (Adsgram + Monetag) - ADMIN PANEL COMPATIBLE
+   ads.js v10 - Ludo Masters (Adsgram + Monetag) - ADMIN PANEL COMPATIBLE
    Load order: profile_plus.js -> remote_config.js -> ads.js -> boot();
    Testing ke baad DEBUG = false kar dena.
    Count reset: localStorage.removeItem('ads_day')
 
-   v9 changes:
-   - CARD_FALLBACK = false: card me jo network select hai wahi chalega (Adsgram card = Adsgram, Monetag card = Monetag)
-   - Monetag SDK URL: agar admin me poora <script ...> tag paste ho jaye to bhi src khud nikal leta hai
-   - Monetag SDK load fail hone par cache hat jata hai, agli baar dobara try hoga
+   v10 changes:
+   - CARD_FALLBACK = true: card ka network fail ho to Primary/Fallback try hoga
+   - Telegram SDK dobara load nahi hota (index.html pehle hi load karta hai)
+   - DEBUG me saare network ka asli error alert me dikhta hai
    ===================================================================== */
 (() => {
-  const DEBUG = true;           /* TEST: toast me chain + error dikhega. Live me false */
-  const CARD_FALLBACK = false;  /* false = card ka apna network hi chalega. true = fail hone par Primary/Fallback chalega */
+  const DEBUG = true;           /* TEST: chain + error dikhega. Live me false */
+  const CARD_FALLBACK = true;   /* true = card ka network fail hone par Primary/Fallback chalega */
 
   const DEF = {
     pNet: 'adsgram', pBlock: '59522',
@@ -54,7 +54,6 @@
     s.onload = () => res(true); s.onerror = () => res(false);
     document.head.appendChild(s);
   });
-  addScript('https://telegram.org/js/telegram-web-app.js');
   addScript('https://sad.adsgram.ai/js/sad.min.js');
 
   /* Ad cards: RC.tasks (Firebase raw) + app ke TASKS dono se milake */
@@ -256,11 +255,17 @@
     dbg('task=' + (tid || 'NONE') + ' via=' + f.via + ' adNet=' + (task && task.adNet || '-') + ' used=' + used + '/' + lim + ' | ' + chain.map(x => x.net + ':' + x.block).join(' -> '));
 
     let finished = 0;
+    const errors = [];
     busy = 1;
     loadingBox(true);
     const end = () => { busy = 0; lastEnd = Date.now(); loadingBox(false); };
     (function next(i) {
-      if (i >= chain.length) { end(); toast('Ad not available right now. Try again later'); return; }
+      if (i >= chain.length) {
+        end();
+        if (DEBUG) alert(errors.join('\n'));
+        else toast('Ad not available right now. Try again later');
+        return;
+      }
       const p = chain[i];
       run[p.net](p.block).then(() => {
         if (finished) return; finished = 1; end();
@@ -269,7 +274,9 @@
         cb();                                          /* reward sirf yahan */
       }).catch(e => {
         if (e && e.skipped) { end(); toast('Ad skipped. Reward nahi mila'); return; }
-        dbg(p.net + ' ' + p.block + ' failed: ' + (e && e.message || e));
+        const msg = p.net + ' ' + p.block + ' failed: ' + (e && e.message || e);
+        errors.push(msg);
+        dbg(msg);
         next(i + 1);
       });
     })(0);
